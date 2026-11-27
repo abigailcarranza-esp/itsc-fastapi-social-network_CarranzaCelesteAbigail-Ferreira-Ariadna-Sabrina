@@ -29,7 +29,7 @@ class User(UserBase, table=True):
 
     id: int | None = Field(default=None, primary_key=True)
     hashed_password: str
-    rol: Role = Field(default=Role.USER)
+    role: Role = Field(default=Role.USER)
     
     posts: list["Post"] = Relationship(back_populates="author")
 
@@ -67,9 +67,8 @@ class Post(PostBase, table=True):
 
 
 class PostCreate(PostBase):
-    # TODO 5: hoy el cliente manda author_id (heredado de la clase 1). ¡Es el agujero!
-    #         Quita este campo: el autor saldrá del token en routers/posts.py.
-    author_id: int
+    pass
+    
 
 
 class PostUpdate(SQLModel):
