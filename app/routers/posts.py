@@ -1,23 +1,36 @@
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
-from sqlmodel import col, select
+from sqlmodel import Session, col, func, select
 
 from dependencies import CurrentUser, SessionDep, get_post_or_404, is_admin, require
-from models import Post, PostCreate, PostPublic, PostUpdate
+from models import Like, Post, PostCreate, PostPublic, PostUpdate, PostWithLikes, User, UserPublic
 
 router = APIRouter(prefix="/posts", tags=["posts"])
+def posts_with_likes():
+    return(
+        select(Post, func.count(col(Like.user_id)))
+        .join(Like, col(Like.post_id) == col(Post.id), isouter=True)
+        .group_by(col(Post.id))
+    )
+def to_post_with_likes(row) -> PostWithLikes:
+    post, likes_count = row
+    return PostWithLikes.models_validate(post, update={"likes_count": likes_count})
+def get_post_with_likes_or_404(db: Session, post_id: int) -> PostWithLikes:
+    row = db.exec(posts_with_likes().where(Post.id == post_id)).first()
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Post no encontrado")
+    return to_post_with_likes(row)
 
-
-@router.get("", response_model=list[PostPublic])
+@router.get("", response_model=list[PostWithLikes])
 def read_posts(db: SessionDep, offset: int = 0, limit: Annotated[int, Query(le=100)] = 20):
-    stmt = select(Post).order_by(col(Post.created_at).desc()).offset(offset).limit(limit)
-    return db.exec(stmt).all()
+    stmt = posts_with_likes().order_by(col(Post.created_at).desc()).offset(offset).limit(limit)
+    return [to_post_with_likes(row) for row in db.exec(stmt).all()]
 
 
-@router.get("/{post_id}", response_model=PostPublic)
+@router.get("/{post_id}", response_model=PostWithLikes)
 def read_post(post_id: int, db: SessionDep):
-    return get_post_or_404(db, post_id)
+    return get_post_with_likes_or_404(db, post_id)
 
 
 @router.post("", response_model=PostPublic, status_code=201)
