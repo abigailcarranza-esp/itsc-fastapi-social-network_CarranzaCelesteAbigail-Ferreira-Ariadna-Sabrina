@@ -64,3 +64,12 @@ def delete_post(post_id: int, db: SessionDep, current_user: CurrentUser):
     db.delete(post)
     db.commit()
     return None 
+
+@router.put("/{post_id}/like", response_model=PostWithLikes)
+def like_post(post_id: int, db: SessionDep, current_user: CurrentUser):
+    get_post_or_404(db, post_id)
+    like = db.get(Like, (current_user.id, post_id))
+    if like is None:
+        db.add(Like(user_id=current_user.id, post_id=post_id))   
+        db.commit()
+    return get_post_with_likes_or_404(db, post_id)    
