@@ -15,7 +15,7 @@ def posts_with_likes():
     )
 def to_post_with_likes(row) -> PostWithLikes:
     post, likes_count = row
-    return PostWithLikes.models_validate(post, update={"likes_count": likes_count})
+    return PostWithLikes.model_validate(post, update={"likes_count": likes_count})
 def get_post_with_likes_or_404(db: Session, post_id: int) -> PostWithLikes:
     row = db.exec(posts_with_likes().where(Post.id == post_id)).first()
     if row is None:
