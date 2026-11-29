@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from typing import Annotated
 
 from pydantic import StringConstraints
+from sqlalchemy import CheckConstraint
 from sqlmodel import Field, Relationship, SQLModel
 
 
@@ -81,18 +82,25 @@ class PostPublic(PostBase):
     author_id: int
     created_at: datetime
 
-class PostPublic(PostBase):
-    id: int
-    author_id: int
-    created_at: datetime
 
 class PostWithLikes(PostPublic):
      likes_count: int
+
 
 class Like(SQLModel, table=True):
     __tablename__ = "likes"
 
     user_id: int = Field(foreign_key="users.id", primary_key=True, ondelete="CASCADE")
     post_id: int = Field(foreign_key="posts.id", primary_key=True, ondelete="CASCADE")    
-
     created_at: datetime = Field(default_factory=utcnow)  
+
+
+# ═══════════════ Follows ═══════════════
+class Follow(SQLModel, table=True):
+    __tablename__ = "follows"
+    __table_args__ = (CheckConstraint("follower_id != followed_id", name="no_self_follow"),)
+
+    follower_id: int = Field(foreign_key="users.id", primary_key=True, ondelete="CASCADE")
+    followed_id: int = Field(foreign_key="users.id", primary_key=True, ondelete="CASCADE")
+    created_at: datetime = Field(default_factory=utcnow)
+
